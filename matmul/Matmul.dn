@@ -1,5 +1,5 @@
 
-component provides matmul.Matmul requires data.IntUtil iu, data.StringUtil su, io.Output out {
+component provides matmul.Matmul requires data.IntUtil iu, data.StringUtil su, io.Output out, libs.matrix.MatrixUtil {
     Line Matmul:calcLine(Line line, Matrix B) {
         int newLine[] = new int[]()
         int columnSize = B.lines[0].line.arrayLength
@@ -23,76 +23,6 @@ component provides matmul.Matmul requires data.IntUtil iu, data.StringUtil su, i
         }
         
         return resultMatrix
-    }
-
-    Matrix Matmul:charToMatrix(char matrixChar[]) {
-        String linesChar[] = null
-        Matrix resultMatrix = new Matrix()
-        char acc[] = ""
-        bool startRecording = false
-
-        for(int i=1; i < matrixChar.arrayLength - 1; i++) {
-            if(matrixChar[i] == "[") startRecording = true
-            if(startRecording) acc = new char[](acc, matrixChar[i])
-            if(matrixChar[i] == "]") {
-                startRecording = false
-                linesChar = new String[](linesChar, new String(acc))
-                acc = ""
-            }
-        }
-
-        for(int k=0; k < linesChar.arrayLength; k++) {
-            char lineString[] = linesChar[k].string
-            resultMatrix.lines = new Line[](resultMatrix.lines, charToLine(lineString))
-        }
-
-
-        return resultMatrix
-    }
-    
-    Line Matmul:charToLine(char lineString[]) {
-        char onlyNumbers[] = su.subString(lineString, 1, lineString.arrayLength - 2)
-        String lineStrings[] = su.explode(onlyNumbers, ",")
-
-        int lineIntAcc[] = new int[]()
-        for(int j=0; j < lineStrings.arrayLength; j++) {
-            lineIntAcc = new int[](lineIntAcc, iu.intFromString(su.trim(lineStrings[j].string)))
-        }
-
-        return new Line(lineIntAcc)
-    }
-   
-    char[] Matmul:matrixToChar(Matrix matrix) {
-        char result[] = new char[]("[")
-
-        for(int i=0; i < matrix.lines.arrayLength; i++) {
-            result = new char[](result, "[")
-            int currentLine[] = matrix.lines[i].line
-
-            for(int j=0; j<currentLine.arrayLength; j++) {
-                if (j == currentLine.arrayLength - 1) result = new char[](result, iu.makeString(currentLine[j]))
-                else result = new char[](result, iu.makeString(currentLine[j]), ",")
-            }
-
-            if (i == matrix.lines.arrayLength - 1) result = new char[](result, "]")
-            else result = new char[](result, "],")
-        }
-
-        result = new char[](result, "]")
-        return result
-    }
-
-    char[] Matmul:lineToChar(Line line) {
-        char result[] = new char[]("[")
-        int lineValue[] = line.line
-
-        for(int i=0; i<lineValue.arrayLength; i++) {
-            if (i == lineValue.arrayLength - 1) result = new char[](result, iu.makeString(lineValue[i]))
-            else result = new char[](result, iu.makeString(lineValue[i]), ",")
-        }
-
-        result = new char[](result, "]")
-        return result
     }
 
 }

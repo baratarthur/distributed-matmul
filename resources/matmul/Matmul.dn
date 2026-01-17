@@ -1,11 +1,4 @@
-
-data Line {
-    int line[]
-}
-
-data Matrix {
-    Line lines[]
-}
+uses libs.matrix.MatrixUtil
 
 data MultiplyParamsFormat {
     char A[]
@@ -20,8 +13,4 @@ data CalcLineParamsFormat {
 interface Matmul {
     Line calcLine(Line line, Matrix B)
     Matrix multiply(Matrix A, Matrix B)
-    Matrix charToMatrix(char matrixChar[])
-    Line charToLine(char lineString[])
-    char[] matrixToChar(Matrix matrix)
-    char[] lineToChar(Line line)
 }

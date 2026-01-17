@@ -1,0 +1,15 @@
+
+data Line {
+    int line[]
+}
+
+data Matrix {
+    Line lines[]
+}
+
+interface MatrixUtil {
+    Matrix charToMatrix(char matrixChar[])
+    Line charToLine(char lineString[])
+    char[] matrixToChar(Matrix matrix)
+    char[] lineToChar(Line line)
+}

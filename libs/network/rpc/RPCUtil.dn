@@ -1,0 +1,94 @@
+uses utils.Constants
+
+const char debugMSG[] = "[@RPCUtil]"
+
+component provides libs.network.rpc.RPCUtil requires data.json.JSONEncoder je, net.TCPSocket, io.Output out,
+    data.IntUtil iu, data.StringUtil su {
+    Response RPCUtil:make(RequestWrapper req) {
+        Response r = null
+        char requestContent[] = null
+
+        if (req.r.content != null) {
+            requestContent = new char[](
+                je.jsonFromArray(req.r.meta),
+                Constants.SEPARATOR,
+                req.r.content
+            )
+            out.println("$debugMSG - raw request - $requestContent")
+        } else {
+            requestContent = je.jsonFromArray(req.r.meta)
+        }
+
+        TCPSocket connection = new TCPSocket()
+        connection.connect(req.to.name, req.to.port)
+        
+        requestContent = new char[](requestContent, Constants.EOF)
+        connection.send(requestContent)
+        char responseContent[] = receiveData(connection)
+        String json[] = su.explode(responseContent, Constants.SEPARATOR)
+        Metadata meta[] = je.jsonToArray(json[0].string, typeof(Metadata[]))
+        if(json.arrayLength > 1) r = new Response(meta, json[1].string)
+        else r = new Response(meta)
+        connection.disconnect()
+        return r
+    }
+
+    char[] RPCUtil:receiveData(TCPSocket s) {
+        char buf[] = null
+        char body[] = null
+		int stopCounter = 0
+        while ((buf = s.recv(1)).arrayLength > 0) {
+            body = new char[](body, buf)
+			if(buf == "\r") stopCounter++
+			else stopCounter = 0
+			if(body.arrayLength >= 4 && stopCounter == 4) break
+		}
+        return su.rtrim(body)
+    }
+
+
+    
+    Request RPCUtil:parseRequestFromString(char requestString[]) {
+        Request r = null
+        out.println("$debugMSG - raw request received - $requestString")
+        String json[] = su.explode(requestString, Constants.SEPARATOR)
+        Metadata meta[] = je.jsonToArray(json[0].string, typeof(Metadata[]))
+
+        if(json.arrayLength > 1) {
+            r = new Request(meta, json[1].string)
+        } else {
+            r = new Request(meta)
+        }
+
+        return r
+    }
+
+    
+    char[] RPCUtil:buildRawResponse(Response res) {
+        if(res.content == null) return new char[](je.jsonFromArray(res.meta), Constants.EOF)
+        else return new char[](je.jsonFromArray(res.meta), Constants.SEPARATOR, res.content, Constants.EOF)
+    }
+
+    Response RPCUtil:buildResponse(char method[], char status[]) {
+        Metadata statusMeta = new Metadata("status", status)
+        Metadata methodMeta = new Metadata("method", method)
+        Metadata allMetas[] = new Metadata[](statusMeta, methodMeta)
+        return new Response(allMetas)
+    }
+
+    Response RPCUtil:buildResponseWithData(char method[], char status[], char content[]) {
+        Metadata statusMeta = new Metadata("status", status)
+        Metadata methodMeta = new Metadata("method", method)
+        Metadata allMetas[] = new Metadata[](statusMeta, methodMeta)
+        return new Response(allMetas, content)
+    }
+
+    char[] RPCUtil:getMethodFromMetadata(Metadata meta[]) {
+        for(int i =0; i < meta.arrayLength; i++) {
+            if(meta[i].name == "method") return meta[i].value
+        }
+
+        return ""
+    }
+
+}

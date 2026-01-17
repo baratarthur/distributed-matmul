@@ -1,0 +1,56 @@
+uses utils.Constants
+
+
+component provides matmul.Matmul(AdaptEvents) requires io.Output out, data.IntUtil iu, libs.matrix.MatrixUtil matrixUtil, data.StringUtil su, libs.network.rpc.RPCUtil rpcUtil, data.json.JSONEncoder je {
+	Address remotes[] = new Address[]
+	int addressPointer = 0
+	Mutex pointerLock = new Mutex()
+	
+	Metadata[] buildMetaForMethod(char method[]) {
+		Metadata metaMethod = new Metadata("method", method)
+		return new Metadata[](metaMethod)
+	}
+
+	Line Matmul:calcLine(Line line, Matrix B) {
+		CalcLineParamsFormat params = new CalcLineParamsFormat(matrixUtil.lineToChar(line), matrixUtil.matrixToChar(B))
+		char requestBody[] = je.jsonFromData(params)
+		Request req = new Request(buildMetaForMethod("calcLine"), requestBody)
+		Response res = anycast(req)
+		return matrixUtil.charToLine(res.content)
+	}
+
+	Matrix Matmul:multiply(Matrix A, Matrix B) {
+		MultiplyParamsFormat params = new MultiplyParamsFormat(matrixUtil.matrixToChar(A), matrixUtil.matrixToChar(B))
+		char requestBody[] = je.jsonFromData(params)
+		Request req = new Request(buildMetaForMethod("multiply"), requestBody)
+		Response res = anycast(req)
+		return matrixUtil.charToMatrix(res.content)
+	}
+
+	Response broadcast(Request r) {
+		Response res
+		mutex(pointerLock) {
+			for(int i = 0; i < remotes.arrayLength; i++) {
+				RequestWrapper reqWrapper = new RequestWrapper(remotes[i], r)
+				res = rpcUtil.make(reqWrapper)
+			}
+
+		}
+
+		return res
+	}
+
+	Response anycast(Request r) {
+		int i = addressPointer++ % remotes.arrayLength
+		RequestWrapper reqWrapper = new RequestWrapper(remotes[i], r)
+		return rpcUtil.make(reqWrapper)
+	}
+
+	void AdaptEvents:active() {
+	}
+
+	void AdaptEvents:inactive() {
+	}
+
+}
+

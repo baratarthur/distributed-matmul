@@ -1,0 +1,81 @@
+uses matmul.Matmul
+
+data MultiplyDTO {
+    opt char A[]
+    opt char B[]
+    opt char result[]
+}
+
+component provides ws.Web requires libs.matrix.MatrixUtil matrixUtil, composition.RecursiveLoader loader, composition.Adapt adapter,
+    data.StringUtil su, io.Output out, data.IntUtil iu, data.json.JSONEncoder je {
+    Matmul matmul
+
+    // -------------------- ADAPTATION --------------------
+    LoadedComponents matmulComponents[] = new LoadedComponents[](
+        loader.load("matmul/Matmul.o"),
+        loader.load("matmul/Matmul.proxy.replicate.strong.o"),
+        loader.load("matmul/Matmul.proxy.replicate.weak.o")
+    )
+    String names[] = new String[](
+        new String("Matmul"),
+        new String("Matmul with strong replication"), 
+        new String("Matmul with weak replication")
+    )
+    String remoteNames[] = new String[](
+        new String("matmul"),
+        new String("matmul-replicate-strong"),
+        new String("matmul-replicate-weak")
+    )
+    int lastComponentIndex = 0
+    // -------------------- ADAPTATION --------------------
+
+    // -------------------- SERVER --------------------
+    void Web:setup() {
+        matmul = new Matmul() from matmulComponents[lastComponentIndex].mainComponent
+        out.println("Server started on por 8080")
+    }
+
+    bool Web:get(char path[], DocStream s) {
+        s.write("hello!")
+        s.sendResponse()
+        return true
+    }
+
+    bool Web:post(char path[], char contentType[], byte payload[], DocStream s) {
+        if (su.startsWith(path, "/adapt/")) {
+            String pathInfo[] = su.explode(path, "/") // expected: ["adapt", "<proxy_index:number>"]
+            int proxyIndex = iu.intFromString(pathInfo[1].string)
+            asynch::changeRepo(proxyIndex)
+            s.sendResponse()
+            return true
+        } else if (su.startsWith(path, "/multiply")) {
+            char body[] = new char[](payload)
+            MultiplyDTO dto = je.jsonToData(body, typeof(MultiplyDTO))
+            Matrix A = matrixUtil.charToMatrix(dto.A)
+            Matrix B = matrixUtil.charToMatrix(dto.B)
+            Matrix result = matmul.multiply(A, B)
+
+            s.write(matrixUtil.matrixToChar(result))
+            s.sendResponse()
+            return true
+        }
+        return true
+    }
+    // -------------------- SERVER --------------------
+
+
+    // -------------------- ADAPTATION METHODS --------------------
+    void changeRepo(int option) {
+        out.println("Changing repository to $(names[option].string)")
+
+        // processo do proxy - cada proxy deve ter um nome unico dos componentes remotos,
+        // ja que o kubernets nao consegue deletar e criar pods rapido o suficiente
+        // o processo de adaptacao envolve:
+        // Criar pods remotos -> injetar enderecos no proxy -> adaptar o componente para o proxy
+
+        adapter.adaptObject(matmulComponents[lastComponentIndex].mainComponent, matmul, matmulComponents[option].mainComponent, "matmul.Matmul")
+        lastComponentIndex = option
+    }
+    
+    // -------------------- ADAPTATION METHODS --------------------
+}

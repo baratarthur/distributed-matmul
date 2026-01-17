@@ -1,2 +1,4 @@
 *.o
 __pycache__
+
+**/sds-proxy-generator

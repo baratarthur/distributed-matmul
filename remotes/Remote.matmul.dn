@@ -1,0 +1,58 @@
+uses utils.Constants
+
+const char debugMSG[] = "[@Remote]"
+
+
+component provides remotes.Remote:matmul requires net.TCPSocket, net.TCPServerSocket, io.Output out, data.json.JSONEncoder je, io.Output out, data.IntUtil iu, libs.matrix.MatrixUtil matrixUtil, data.StringUtil su, libs.network.rpc.RPCUtil connection, matmul.Matmul remoteComponent {
+	bool serviceStatus = false
+	
+
+	void Remote:start(int PORT) {
+		TCPServerSocket host = new TCPServerSocket()
+		serviceStatus = true
+		
+
+		if (!host.bind(TCPServerSocket.ANY_ADDRESS, PORT)) {
+			out.println("Error: failed to bind master socket")
+			return
+		}
+
+		out.println("$debugMSG - Server started on port $(iu.makeString(PORT))")
+		while (serviceStatus) {
+			TCPSocket client = new TCPSocket()
+			if (client.accept(host)) asynch::handleRequest(client)
+		}
+
+	}
+
+	void Remote:handleRequest(TCPSocket s) {
+		char requestContent[] = connection.receiveData(s)
+		if(requestContent == null) s.disconnect()
+		Request req = connection.parseRequestFromString(requestContent)
+		Response res = process(req)
+		char rawResponse[] = connection.buildRawResponse(res)
+		s.send(rawResponse)
+		s.disconnect()
+	}
+
+	Response process(Request req) {
+		char method[] = connection.getMethodFromMetadata(req.meta)
+		
+
+		if(method == "calcLine") {
+			CalcLineParamsFormat paramsData = je.jsonToData(req.content, typeof(CalcLineParamsFormat))
+			Line result = remoteComponent.calcLine(matrixUtil.charToLine(paramsData.line),matrixUtil.charToMatrix(paramsData.B))
+			return connection.buildResponseWithData("calcLine", "200", matrixUtil.lineToChar(result))
+		}
+
+		if(method == "multiply") {
+			MultiplyParamsFormat paramsData = je.jsonToData(req.content, typeof(MultiplyParamsFormat))
+			Matrix result = remoteComponent.multiply(matrixUtil.charToMatrix(paramsData.A),matrixUtil.charToMatrix(paramsData.B))
+			return connection.buildResponseWithData("multiply", "200", matrixUtil.matrixToChar(result))
+		}
+
+		return connection.buildResponse(method, "404")
+	}
+
+}
+

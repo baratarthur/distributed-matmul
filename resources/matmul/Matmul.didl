@@ -1,67 +1,31 @@
 {
-	"outputFolder": "./matmul",
-    "componentFile": "./matmul/Matmul.dn",
+	"outputFolder": "matmul",
+    "remoteName": "matmul",
+    "componentFile": "matmul/Matmul.dn",
     "dependencies": [
-        { "lib": "network.rpc.RPCUtil", "alias": "connection" },
+        { "lib": "io.Output", "alias": "out" },
         { "lib": "data.IntUtil", "alias": "iu" },
-        { "lib": "data.json.JSONEncoder", "alias": "je" },
+        { "lib": "libs.matrix.MatrixUtil", "alias": "matrixUtil" },
         { "lib": "data.StringUtil", "alias": "su" }
     ],
-    "remotes": [
-        { "address": "dana-remote-service", "port": 8081 },
-        { "address": "dana-remote-2-service", "port": 8082 }
-    ],
-    "attributes": {},
 	"methods": {
         "calcLine": {
             "returnType": "Line",
-            "strategy": "distribute",
-            "returnParser": "charToLine({})",
-            "remoteReturnParser": "lineToChar({})",
+            "returnParser": "matrixUtil.charToLine({})",
+            "remoteReturnParser": "matrixUtil.lineToChar({})",
             "parameters": [
-                {"name": "line", "type": "Line", "stringParser": "lineToChar({})", "variableParser": "charToLine({})"},
-                {"name": "B", "type": "Matrix",  "stringParser": "matrixToChar({})", "variableParser": "charToMatrix({})"}
+                {"name": "line", "type": "Line", "stringParser": "matrixUtil.lineToChar({})", "variableParser": "matrixUtil.charToLine({})"},
+                {"name": "B", "type": "Matrix",  "stringParser": "matrixUtil.matrixToChar({})", "variableParser": "matrixUtil.charToMatrix({})"}
             ]
         },
         "multiply": {
             "returnType": "Matrix",
-            "strategy": "distribute",
-            "returnParser": "charToMatrix({})",
-            "remoteReturnParser": "matrixToChar({})",
+            "returnParser": "matrixUtil.charToMatrix({})",
+            "remoteReturnParser": "matrixUtil.matrixToChar({})",
             "parameters": [
-                {"name": "A", "type": "Matrix", "stringParser": "matrixToChar({})", "variableParser": "charToMatrix({})"},
-                {"name": "B", "type": "Matrix", "stringParser": "matrixToChar({})", "variableParser": "charToMatrix({})"}
-            ]
-        },
-        "matrixToChar": {
-            "returnType": "char[]",
-            "strategy": "local",
-            "parameters": [
-                {"name": "matrix", "type": "Matrix"}
-            ]
-        },
-        "lineToChar": {
-            "returnType": "char[]",
-            "strategy": "local",
-            "parameters": [
-                {"name": "line", "type": "Line"}
-            ]
-        },
-        "charToMatrix": {
-            "returnType": "Matrix",
-            "strategy": "local",
-            "parameters": [
-                {"name": "matrixChar", "type": "char[]"}
-            ]
-        },
-        "charToLine": {
-            "returnType": "Line",
-            "strategy": "local",
-            "parameters": [
-                {"name": "lineString", "type": "char[]"}
+                {"name": "A", "type": "Matrix", "stringParser": "matrixUtil.matrixToChar({})", "variableParser": "matrixUtil.charToMatrix({})"},
+                {"name": "B", "type": "Matrix", "stringParser": "matrixUtil.matrixToChar({})", "variableParser": "matrixUtil.charToMatrix({})"}
             ]
         }
-    },
-    "onActive": [],
-    "onInactive": []
+    }
 }

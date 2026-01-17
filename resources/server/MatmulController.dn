@@ -1,6 +1,0 @@
-uses server.Server
-uses network.http.HTTPUtil
-
-interface MatmulController {
-    Response handle(HTTPMessage request)
-}
